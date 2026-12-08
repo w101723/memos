@@ -67,10 +67,7 @@ func (s *FrontendService) Handler(fallback http.Handler) http.Handler {
 			mountedFiles["index.html"] = indexWithBasePath(index, s.Profile.BasePath)
 		}
 		if manifest, err := fs.ReadFile(frontendFS, "site.webmanifest"); err == nil {
-			// The manifest ID is resolved against the origin, even when the manifest
-			// itself lives below the root. Give each mounted app its own identity.
-			replacer := strings.NewReplacer(`"//`, `"//`, `"/`, `"`+s.Profile.BasePath+`/`)
-			mountedFiles["site.webmanifest"] = []byte(replacer.Replace(string(manifest)))
+			mountedFiles["site.webmanifest"] = manifestWithBasePath(manifest, s.Profile.BasePath)
 		}
 	}
 	return httphandler.Func(func(w http.ResponseWriter, r *http.Request) error {
@@ -124,6 +121,8 @@ func (s *FrontendService) Handler(fallback http.Handler) http.Handler {
 
 // Rewrite only the entry document. Built modules and styles resolve their dependencies
 // relative to their own URLs, so their hashed bytes are independent of the mount path.
+// The replacements assume Vite's HTML keeps double-quoted href/src attributes; the build
+// output is checked by the frontend build and the offline browser suite.
 func indexWithBasePath(index []byte, basePath string) []byte {
 	prefix := html.EscapeString(basePath)
 	replacer := strings.NewReplacer(
@@ -134,6 +133,17 @@ func indexWithBasePath(index []byte, basePath string) []byte {
 		`name="memos-base-path" content=""`, `name="memos-base-path" content="`+prefix+`"`,
 	)
 	return []byte(replacer.Replace(string(index)))
+}
+
+// manifestWithBasePath rewrites the root-relative URLs of the web app manifest. Its ID is
+// resolved against the origin even when the manifest lives below the root, so a mounted app
+// needs its own identity, scope, start URL, and icons. Protocol-relative URLs are left alone.
+func manifestWithBasePath(manifest []byte, basePath string) []byte {
+	replacer := strings.NewReplacer(
+		`"//`, `"//`,
+		`"/`, `"`+basePath+`/`,
+	)
+	return []byte(replacer.Replace(string(manifest)))
 }
 
 func shouldSkipFrontendStatic(requestPath string) bool {

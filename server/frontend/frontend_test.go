@@ -96,6 +96,13 @@ func TestIndexWithBasePath(t *testing.T) {
 	)
 }
 
+func TestManifestWithBasePath(t *testing.T) {
+	manifest := []byte(`{"id":"/","scope":"/","start_url":"/","icons":[{"src":"/icon.png"}],"related":"//cdn.example/app"}`)
+	require.Equal(t,
+		`{"id":"/tools/notes/","scope":"/tools/notes/","start_url":"/tools/notes/","icons":[{"src":"/tools/notes/icon.png"}],"related":"//cdn.example/app"}`,
+		string(manifestWithBasePath(manifest, "/tools/notes")))
+}
+
 func TestFrontendService_StaticCacheHeaders(t *testing.T) {
 	ctx := context.Background()
 	testStore := teststore.NewTestingStore(ctx, t)
