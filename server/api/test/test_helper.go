@@ -23,8 +23,19 @@ type TestService struct {
 	Secret  string
 }
 
+// TestServiceOption customizes the profile a test service is built with.
+type TestServiceOption func(*profile.Profile)
+
+// WithBasePath mounts the test service below a normalized base path, as the
+// server flag does in production.
+func WithBasePath(basePath string) TestServiceOption {
+	return func(p *profile.Profile) {
+		p.BasePath = basePath
+	}
+}
+
 // NewTestService creates a new test service with SQLite database.
-func NewTestService(t *testing.T) *TestService {
+func NewTestService(t *testing.T, options ...TestServiceOption) *TestService {
 	ctx := context.Background()
 
 	// Create a test store with SQLite
@@ -49,13 +60,20 @@ func NewTestService(t *testing.T) *TestService {
 		DSN:         ":memory:",
 		Data:        testStore.GetDataDir(),
 	}
+	for _, option := range options {
+		option(testProfile)
+	}
 
 	// Create APIService with nil grpcServer since we're testing direct calls
 	secret := "test-secret"
-	markdownService := markdown.NewService(
+	markdownOptions := []markdown.Option{
 		markdown.WithTagExtension(),
 		markdown.WithMentionExtension(),
-	)
+	}
+	if testProfile.BasePath != "" {
+		markdownOptions = append(markdownOptions, markdown.WithAttachmentBasePath(testProfile.BasePath))
+	}
+	markdownService := markdown.NewService(markdownOptions...)
 	service := &api.APIService{
 		Secret:          secret,
 		Profile:         testProfile,

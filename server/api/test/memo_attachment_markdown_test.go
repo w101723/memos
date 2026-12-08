@@ -378,6 +378,49 @@ func TestCreateMemoDoesNotBindAnotherUsersAttachmentOrCreatePartialMemo(t *testi
 	require.Nil(t, attachment.MemoID)
 }
 
+// A mounted managed image is the same reference whether the memo stores the escaped
+// mount path or the decoded spelling a browser address bar shows. Both must bind the
+// attachment, and a missing attachment must be refused rather than kept as an image.
+func TestMemoManagedAttachmentImagesUnderBasePath(t *testing.T) {
+	ctx := context.Background()
+	const basePath = "/team/%E7%AC%94%E8%AE%B0"
+	tests := []struct {
+		name   string
+		prefix string
+	}{
+		{name: "escaped mount path", prefix: basePath},
+		{name: "decoded mount path", prefix: "/team/笔记"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ts := NewTestService(t, WithBasePath(basePath))
+			defer ts.Cleanup()
+			user, err := ts.CreateRegularUser(ctx, "managed-base-path")
+			require.NoError(t, err)
+			userCtx := ts.CreateUserContext(ctx, user.ID)
+			image := createTestImageAttachment(userCtx, t, ts, "mounted.png")
+			uid := strings.TrimPrefix(image.Name, "attachments/")
+
+			memo, err := ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
+				Content:     fmt.Sprintf("![mounted](%s/file/attachments/%s)", tt.prefix, uid),
+				Attachments: []*apipb.Attachment{{Name: image.Name}},
+				Visibility:  apipb.Visibility_PRIVATE,
+			}})
+			require.NoError(t, err)
+			require.Len(t, memo.Attachments, 1)
+
+			_, err = ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
+				MemoId: "managed-base-path-missing",
+				Memo: &apipb.Memo{
+					Content:    fmt.Sprintf("![missing](%s/file/attachments/missing-image)", tt.prefix),
+					Visibility: apipb.Visibility_PRIVATE,
+				},
+			})
+			require.Equal(t, codes.FailedPrecondition, status.Code(err))
+		})
+	}
+}
+
 func createTestImageAttachment(ctx context.Context, t *testing.T, ts *TestService, filename string) *apipb.Attachment {
 	t.Helper()
 	attachment, err := ts.Service.CreateAttachment(ctx, &apipb.CreateAttachmentRequest{Attachment: &apipb.Attachment{

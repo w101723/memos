@@ -96,6 +96,8 @@ func WithMentionExtension() Option {
 }
 
 // WithAttachmentBasePath recognizes local attachment URLs that include a deployment prefix.
+// Every service that validates memo content must set it, or a mounted managed image is
+// treated as an unmanaged one and the attachment is never bound to the memo.
 func WithAttachmentBasePath(basePath string) Option {
 	return func(c *config) {
 		c.attachmentBasePath = basePath
@@ -678,11 +680,31 @@ func ParseManagedAttachmentImageURL(raw string) (uid string, managed, valid bool
 }
 
 // TrimAttachmentBasePath converts a mounted attachment path to its portable path.
+// basePath is the canonical escaped form, but a browser address bar shows the same
+// prefix decoded, and a pasted image URL keeps what was copied, so both spellings
+// are accepted.
 func TrimAttachmentBasePath(path, basePath string) string {
-	if basePath != "" && strings.HasPrefix(path, basePath+"/file/attachments/") {
-		return path[len(basePath):]
+	if basePath == "" {
+		return path
+	}
+	if trimmed, ok := trimAttachmentBasePathPrefix(path, basePath); ok {
+		return trimmed
+	}
+	decodedBasePath, err := url.PathUnescape(basePath)
+	if err != nil || decodedBasePath == basePath {
+		return path
+	}
+	if trimmed, ok := trimAttachmentBasePathPrefix(path, decodedBasePath); ok {
+		return trimmed
 	}
 	return path
+}
+
+func trimAttachmentBasePathPrefix(path, prefix string) (string, bool) {
+	if !strings.HasPrefix(path, prefix+"/file/attachments/") {
+		return "", false
+	}
+	return path[len(prefix):], true
 }
 
 func uniqueManagedAttachmentReferences(references []ManagedAttachmentReference) []ManagedAttachmentReference {

@@ -661,6 +661,40 @@ func TestExtractAllMentions(t *testing.T) {
 	assert.Empty(t, data.Mentions)
 }
 
+func TestExtractAllManagedAttachmentImagesUnderBasePath(t *testing.T) {
+	const basePath = "/team/%E7%AC%94%E8%AE%B0"
+	svc := NewService(WithAttachmentBasePath(basePath))
+	data, err := svc.ExtractAll([]byte(strings.Join([]string{
+		"![escaped](/team/%E7%AC%94%E8%AE%B0/file/attachments/image-one)",
+		"![decoded](/team/笔记/file/attachments/image-two/photo.png)",
+		"![portable](/file/attachments/image-three)",
+		"![unrelated](/elsewhere/file/attachments/image-four)",
+		"![invalid](/team/%E7%AC%94%E8%AE%B0/file/attachments/image-five?thumbnail=true)",
+	}, "\n")))
+	require.NoError(t, err)
+	require.Equal(t, []ManagedAttachmentReference{{UID: "image-one"}, {UID: "image-two"}, {UID: "image-three"}}, data.ManagedAttachmentReferences)
+	require.Equal(t, []string{"/team/%E7%AC%94%E8%AE%B0/file/attachments/image-five?thumbnail=true"}, data.InvalidManagedAttachmentReferences)
+}
+
+func TestTrimAttachmentBasePath(t *testing.T) {
+	const basePath = "/team/%E7%AC%94%E8%AE%B0"
+	tests := []struct {
+		name, path, basePath, want string
+	}{
+		{"escaped mount path", "/team/%E7%AC%94%E8%AE%B0/file/attachments/uid", basePath, "/file/attachments/uid"},
+		{"decoded mount path", "/team/笔记/file/attachments/uid", basePath, "/file/attachments/uid"},
+		{"portable path", "/file/attachments/uid", basePath, "/file/attachments/uid"},
+		{"other prefix", "/team/other/file/attachments/uid", basePath, "/team/other/file/attachments/uid"},
+		{"prefix without the attachment segment", "/team/笔记/file/attachments", basePath, "/team/笔记/file/attachments"},
+		{"no mount", "/team/笔记/file/attachments/uid", "", "/team/笔记/file/attachments/uid"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, TrimAttachmentBasePath(tt.path, tt.basePath))
+		})
+	}
+}
+
 func TestExtractAllManagedAttachmentImages(t *testing.T) {
 	svc := NewService()
 	data, err := svc.ExtractAll([]byte(strings.Join([]string{
