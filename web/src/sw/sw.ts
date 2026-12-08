@@ -3,9 +3,11 @@
  * keeps the attachment images that were shown. It never stores an API response; what the
  * user last saw is kept by the app, in IndexedDB (see `web/src/lib/offline`).
  *
- * It is hand-written and has no imports, so the build emits it as one classic script at
- * `/sw.js`. `web/vite/service-worker.mts` writes the list of built files into it.
+ * It has no runtime imports, so the build emits it as one classic script at `/sw.js`.
+ * `web/vite/service-worker.mts` writes the list of built files into it.
  */
+
+import { workerBasePath, workerStoragePrefix } from "./worker-base-path";
 
 /** Written in by the build: a version that changes with any precached file, and the files. */
 declare const __MEMOS_SW_MANIFEST__: { version: string; precache: string[]; onDemandAssets: string[] };
@@ -33,9 +35,9 @@ interface WorkerScope {
 
 const worker = self as unknown as WorkerScope;
 const manifest = __MEMOS_SW_MANIFEST__;
-const basePath = new URL(".", worker.location.href).pathname.slice(0, -1);
-// The worker is emitted without imports. Use the same namespace as lib/base-path.ts.
-const storagePrefix = basePath ? `memos-instance:${encodeURIComponent(basePath)}:` : "";
+const basePath = workerBasePath(worker.location.href);
+// The page derives the same prefix from the entry document (see lib/base-path.ts).
+const storagePrefix = workerStoragePrefix(basePath);
 
 const SHELL_PREFIX = `${storagePrefix}memos-shell-`;
 const SHELL_CACHE = `${SHELL_PREFIX}${manifest.version}`;
