@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/pkg/errors"
 )
@@ -32,6 +34,8 @@ type Profile struct {
 	Version string
 	// Commit is the current build commit of server
 	Commit string
+	// BasePath is the escaped public URL path without a trailing slash. Empty mounts at the root.
+	BasePath string
 	// InstanceURL is the canonical external URL of the Memos instance.
 	InstanceURL string
 	// RateLimit enables the request rate limiter. Off restores unbounded behavior.
@@ -66,10 +70,15 @@ func (p *Profile) Validate() error {
 		return errors.Errorf("demo mode requires the sqlite database driver, got %q", p.Driver)
 	}
 
-	instanceURL, err := normalizeInstanceURL(p.InstanceURL)
+	basePath, err := normalizeBasePath(p.BasePath)
 	if err != nil {
 		return err
 	}
+	instanceURL, err := normalizeInstanceURL(p.InstanceURL, basePath)
+	if err != nil {
+		return err
+	}
+	p.BasePath = basePath
 	p.InstanceURL = instanceURL
 
 	// Set default data directory if not specified
@@ -123,7 +132,27 @@ func (p *Profile) Validate() error {
 	return nil
 }
 
-func normalizeInstanceURL(rawURL string) (string, error) {
+func normalizeBasePath(rawPath string) (string, error) {
+	rawPath = strings.TrimSpace(rawPath)
+	if rawPath == "" || rawPath == "/" {
+		return "", nil
+	}
+	if !strings.HasPrefix(rawPath, "/") || strings.ContainsAny(rawPath, "?#") {
+		return "", errors.New("base path must start with / and contain no query or fragment")
+	}
+	segments := strings.Split(strings.TrimSuffix(rawPath[1:], "/"), "/")
+	for i, escaped := range segments {
+		segment, err := url.PathUnescape(escaped)
+		if err != nil || segment == "" || segment == "." || segment == ".." ||
+			strings.ContainsAny(segment, "/\\") || !utf8.ValidString(segment) || strings.ContainsFunc(segment, unicode.IsControl) {
+			return "", errors.Errorf("invalid base path segment %q", escaped)
+		}
+		segments[i] = url.PathEscape(segment)
+	}
+	return "/" + strings.Join(segments, "/"), nil
+}
+
+func normalizeInstanceURL(rawURL, basePath string) (string, error) {
 	rawURL = strings.TrimSpace(rawURL)
 	if rawURL == "" {
 		return "", nil
@@ -148,5 +177,16 @@ func normalizeInstanceURL(rawURL string) (string, error) {
 
 	instanceURL.Path = strings.TrimRight(instanceURL.Path, "/")
 	instanceURL.RawPath = strings.TrimRight(instanceURL.RawPath, "/")
+	if basePath != "" {
+		decodedPath, err := url.PathUnescape(basePath)
+		if err != nil {
+			return "", errors.Wrap(err, "invalid base path")
+		}
+		if instanceURL.Path != "" && instanceURL.Path != decodedPath {
+			return "", errors.Errorf("instance URL path must match base path %q", basePath)
+		}
+		instanceURL.Path = decodedPath
+		instanceURL.RawPath = basePath
+	}
 	return instanceURL.String(), nil
 }

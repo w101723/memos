@@ -117,13 +117,14 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 		}
 		mux.ServeHTTP(w, routingRequest)
 	})
-	s.handler = httphandler.Recover(clientip.Middleware(clientIPResolver)(newCORSMiddleware(profile, mux)(router)))
+	internalHandler := httphandler.Recover(clientip.Middleware(clientIPResolver)(newCORSMiddleware(profile, mux)(router)))
 
-	mcpService, err := mcp.NewMCPService(profile, s.handler)
+	mcpService, err := mcp.NewMCPService(profile, internalHandler)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create MCP service")
 	}
 	mcpService.RegisterRoutes(mux)
+	s.handler = mountAtBasePath(profile.BasePath, internalHandler)
 
 	return s, nil
 }

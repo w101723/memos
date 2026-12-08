@@ -37,7 +37,7 @@ func (s *APIService) GetCurrentUser(ctx context.Context, _ *apipb.GetCurrentUser
 	}
 
 	return &apipb.GetCurrentUserResponse{
-		User: convertUserFromStore(user, user),
+		User: s.convertUserFromStore(user, user),
 	}, nil
 }
 
@@ -128,7 +128,7 @@ func (s *APIService) SignIn(ctx context.Context, request *apipb.SignInRequest) (
 	}
 
 	return &apipb.SignInResponse{
-		User:                  convertUserFromStore(existingUser, existingUser),
+		User:                  s.convertUserFromStore(existingUser, existingUser),
 		AccessToken:           accessToken,
 		AccessTokenExpireTime: timestamppb.New(accessExpiresAt),
 	}, nil

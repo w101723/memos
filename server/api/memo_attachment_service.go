@@ -394,8 +394,10 @@ func (s *APIService) extractManagedAttachmentReferences(content string) ([]markd
 	}
 	references := slices.Clone(data.ManagedAttachmentReferences)
 	instanceURLString := ""
+	basePath := ""
 	if s.Profile != nil {
 		instanceURLString = strings.TrimSpace(s.Profile.InstanceURL)
+		basePath = s.Profile.BasePath
 	}
 	var instanceURL *url.URL
 	if instanceURLString != "" {
@@ -406,7 +408,11 @@ func (s *APIService) extractManagedAttachmentReferences(content string) ([]markd
 	}
 	for _, destination := range data.ImageDestinations {
 		parsed, err := url.Parse(destination)
-		if err != nil || (!parsed.IsAbs() && parsed.Host == "") || !strings.HasPrefix(parsed.Path, "/file/attachments/") {
+		if err != nil || (!parsed.IsAbs() && parsed.Host == "") {
+			continue
+		}
+		relative := markdown.TrimAttachmentBasePath(parsed.EscapedPath(), basePath)
+		if !strings.HasPrefix(parsed.Path, "/file/attachments/") && !strings.HasPrefix(relative, "/file/attachments/") {
 			continue
 		}
 		if parsed.Scheme == "" && parsed.Host != "" {
@@ -421,7 +427,6 @@ func (s *APIService) extractManagedAttachmentReferences(content string) ([]markd
 		if !sameURLOrigin(parsed, instanceURL) {
 			continue
 		}
-		relative := parsed.EscapedPath()
 		if parsed.RawQuery != "" {
 			relative += "?" + parsed.RawQuery
 		}

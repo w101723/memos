@@ -1,8 +1,10 @@
+import { instanceKey } from "@/lib/base-path";
+
 /**
  * The browser database behind offline mode. One database, opened once and shared.
  * Stores are added here as the feature grows; bump DB_VERSION with each new one.
  */
-const DB_NAME = "memos-offline";
+const DB_NAME = instanceKey("memos-offline");
 const DB_VERSION = 2;
 
 /** Unsent memos and comments, keyed by memo ID. */

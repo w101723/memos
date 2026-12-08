@@ -14,7 +14,7 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-func convertUserFromStore(user *store.User, viewer *store.User) *apipb.User {
+func (s *APIService) convertUserFromStore(user *store.User, viewer *store.User) *apipb.User {
 	userpb := &apipb.User{
 		Name:        BuildUserName(user.Username),
 		State:       convertStateFromStore(user.RowStatus),
@@ -35,6 +35,9 @@ func convertUserFromStore(user *store.User, viewer *store.User) *apipb.User {
 		_, _, err := extractImageInfo(user.AvatarURL)
 		if err == nil {
 			userpb.AvatarUrl = fmt.Sprintf("/file/%s/avatar", userpb.Name)
+			if s.Profile != nil {
+				userpb.AvatarUrl = s.Profile.BasePath + userpb.AvatarUrl
+			}
 		} else {
 			userpb.AvatarUrl = user.AvatarURL
 		}

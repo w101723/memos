@@ -68,15 +68,17 @@ type Service interface {
 
 // service implements the Service interface.
 type service struct {
-	md goldmark.Markdown
+	md                 goldmark.Markdown
+	attachmentBasePath string
 }
 
 // Option configures the markdown service.
 type Option func(*config)
 
 type config struct {
-	enableTags     bool
-	enableMentions bool
+	enableTags         bool
+	enableMentions     bool
+	attachmentBasePath string
 }
 
 // WithTagExtension enables #tag parsing.
@@ -90,6 +92,13 @@ func WithTagExtension() Option {
 func WithMentionExtension() Option {
 	return func(c *config) {
 		c.enableMentions = true
+	}
+}
+
+// WithAttachmentBasePath recognizes local attachment URLs that include a deployment prefix.
+func WithAttachmentBasePath(basePath string) Option {
+	return func(c *config) {
+		c.attachmentBasePath = basePath
 	}
 }
 
@@ -123,7 +132,8 @@ func NewService(opts ...Option) Service {
 	)
 
 	return &service{
-		md: md,
+		md:                 md,
+		attachmentBasePath: cfg.attachmentBasePath,
 	}
 }
 
@@ -565,7 +575,7 @@ func (s *service) ExtractAll(content []byte) (*ExtractedData, error) {
 		if imageNode, ok := n.(*gast.Image); ok {
 			destination := string(imageNode.Destination)
 			data.ImageDestinations = append(data.ImageDestinations, destination)
-			uid, managed, valid := ParseManagedAttachmentImageURL(destination)
+			uid, managed, valid := ParseManagedAttachmentImageURL(TrimAttachmentBasePath(destination, s.attachmentBasePath))
 			if managed && !valid {
 				data.InvalidManagedAttachmentReferences = append(data.InvalidManagedAttachmentReferences, string(imageNode.Destination))
 			} else if managed {
@@ -665,6 +675,14 @@ func ParseManagedAttachmentImageURL(raw string) (uid string, managed, valid bool
 		return "", true, false
 	}
 	return parts[0], true, true
+}
+
+// TrimAttachmentBasePath converts a mounted attachment path to its portable path.
+func TrimAttachmentBasePath(path, basePath string) string {
+	if basePath != "" && strings.HasPrefix(path, basePath+"/file/attachments/") {
+		return path[len(basePath):]
+	}
+	return path
 }
 
 func uniqueManagedAttachmentReferences(references []ManagedAttachmentReference) []ManagedAttachmentReference {

@@ -1,4 +1,5 @@
 import { clearAccessToken } from "@/auth-state";
+import { appPath, appPathname } from "@/lib/base-path";
 import { clearReadingCopy } from "@/lib/offline/reading-copy";
 import { ROUTES } from "@/router/routes";
 import { buildAuthRoute, isPublicRoute } from "./redirect-safety";
@@ -37,8 +38,9 @@ export function redirectOnAuthFailure(
     reason?: string | null;
   },
 ): void {
-  const currentPath = window.location.pathname;
-  const currentRedirectPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  const { pathname, search, hash } = window.location;
+  const currentPath = appPathname(pathname) ?? "/";
+  const currentRedirectPath = `${currentPath}${search}${hash}`;
 
   // Already on auth page, nothing to do.
   if (currentPath.startsWith(ROUTES.AUTH)) {
@@ -61,5 +63,5 @@ export function redirectOnAuthFailure(
   // the page is left. A database that never answers must not hold the user here.
   const cleared = clearReadingCopy().catch(() => undefined);
   const waitedEnough = new Promise<void>((resolve) => setTimeout(resolve, CLEAR_BEFORE_REDIRECT_MS));
-  void Promise.race([cleared, waitedEnough]).then(() => window.location.replace(target));
+  void Promise.race([cleared, waitedEnough]).then(() => window.location.replace(appPath(target)));
 }

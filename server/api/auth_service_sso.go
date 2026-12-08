@@ -253,12 +253,13 @@ func (s *APIService) validateSSORedirectURI(redirectURI string) error {
 	if err != nil || !instanceURL.IsAbs() || instanceURL.Host == "" {
 		return status.Errorf(codes.Internal, "invalid configured instance URL")
 	}
+	callbackPath := s.Profile.BasePath + ssoCallbackPath
 	callback, err := url.Parse(redirectURI)
 	if err != nil ||
 		!sameURLOrigin(callback, instanceURL) ||
-		callback.EscapedPath() != ssoCallbackPath ||
+		callback.EscapedPath() != callbackPath ||
 		callback.User != nil || callback.RawQuery != "" || callback.Fragment != "" {
-		return status.Errorf(codes.InvalidArgument, "redirect_uri must be %s://%s%s", instanceURL.Scheme, instanceURL.Host, ssoCallbackPath)
+		return status.Errorf(codes.InvalidArgument, "redirect_uri must be %s://%s%s", instanceURL.Scheme, instanceURL.Host, callbackPath)
 	}
 	return nil
 }

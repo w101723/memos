@@ -246,10 +246,14 @@ func isSecureRequest(ctx context.Context) bool {
 	return false
 }
 
-func (*APIService) buildRefreshTokenCookie(ctx context.Context, refreshToken string, expireTime time.Time) string {
+func (s *APIService) buildRefreshTokenCookie(ctx context.Context, refreshToken string, expireTime time.Time) string {
+	cookiePath := "/"
+	if s.Profile != nil {
+		cookiePath = s.Profile.BasePath + "/"
+	}
 	attrs := []string{
 		fmt.Sprintf("%s=%s", auth.RefreshTokenCookieName, refreshToken),
-		"Path=/",
+		"Path=" + cookiePath,
 		"HttpOnly",
 	}
 	if expireTime.IsZero() {

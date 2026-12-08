@@ -299,7 +299,7 @@ func (s *APIService) convertInboxToUserNotificationWithUsersAndMemos(ctx context
 	notification := &apipb.UserNotification{
 		Name:       fmt.Sprintf("%s/notifications/%d", BuildUserName(receiver.Username), inbox.ID),
 		Sender:     BuildUserName(sender.Username),
-		SenderUser: convertUserFromStore(sender, viewer),
+		SenderUser: s.convertUserFromStore(sender, viewer),
 		CreateTime: timestamppb.New(time.Unix(inbox.CreatedTs, 0)),
 	}
 

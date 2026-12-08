@@ -1,4 +1,6 @@
-const STATE_STORAGE_KEY = "oauth_state";
+import { instanceKey } from "@/lib/base-path";
+
+const STATE_STORAGE_KEY = instanceKey("oauth_state");
 const STATE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 
 export type OAuthFlowMode = "signin" | "link";

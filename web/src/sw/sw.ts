@@ -33,21 +33,24 @@ interface WorkerScope {
 
 const worker = self as unknown as WorkerScope;
 const manifest = __MEMOS_SW_MANIFEST__;
+const basePath = new URL(".", worker.location.href).pathname.slice(0, -1);
+// The worker is emitted without imports. Use the same namespace as lib/base-path.ts.
+const storagePrefix = basePath ? `memos-instance:${encodeURIComponent(basePath)}:` : "";
 
-const SHELL_PREFIX = "memos-shell-";
+const SHELL_PREFIX = `${storagePrefix}memos-shell-`;
 const SHELL_CACHE = `${SHELL_PREFIX}${manifest.version}`;
 /**
  * Attachment images that were shown. The page creates this cache while the reading copy is
  * on and deletes it on sign-out or when the copy is turned off; the worker only fills it
  * while it exists, so the page's switch is the single source of truth.
  */
-const IMAGE_CACHE = "memos-images";
+const IMAGE_CACHE = `${storagePrefix}memos-images`;
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 /** The most images kept. Beyond it the ones stored first are dropped. */
 const IMAGE_MAX_ENTRIES = 400;
 /** A refresh answered with one of these means the stored copy must go. */
 const GONE_STATUSES = new Set([401, 403, 404, 410]);
-const INDEX_URL = "/index.html";
+const INDEX_URL = `${basePath}/index.html`;
 
 /** Paths the app shell must never answer: they belong to the server. */
 const SERVER_PREFIXES = ["/api", "/memos.api", "/file", "/mcp", "/healthz", "/.well-known"];
@@ -66,8 +69,12 @@ async function installShell() {
   const oldShells = shells.filter((name) => name !== SHELL_CACHE);
   const cache = await caches.open(SHELL_CACHE);
   try {
-    const missing = new Set(manifest.precache);
-    const reusable = new Set([...manifest.precache, ...manifest.onDemandAssets].filter((url) => /^\/assets\/.+-[\w-]{8}\.\w+$/.test(url)));
+    const missing = new Set(manifest.precache.map((path) => basePath + path));
+    const reusable = new Set(
+      [...manifest.precache, ...manifest.onDemandAssets]
+        .filter((url) => /^\/assets\/.+-[\w-]{8}\.\w+$/.test(url))
+        .map((path) => basePath + path),
+    );
     for (const name of oldShells) {
       const previous = await caches.open(name);
       await Promise.all(
@@ -100,7 +107,7 @@ worker.addEventListener("activate", (event) => {
       // Remember which clients could still request each retired shell's hashed assets.
       const clients = await worker.clients.matchAll({ includeUncontrolled: true });
       const live = new Set(clients.map((client) => client.id));
-      const ownersKey = "/sw.js?retired-shell-clients";
+      const ownersKey = `${basePath}/sw.js?retired-shell-clients`;
       for (const name of await caches.keys()) {
         if (!name.startsWith(SHELL_PREFIX)) continue;
         const cache = await caches.open(name);
@@ -133,7 +140,7 @@ async function cacheShellFiles(urls: string[]) {
   for (const url of urls) {
     try {
       const { origin, pathname } = new URL(url, worker.location.origin);
-      if (origin !== worker.location.origin || !pathname.startsWith("/assets/")) continue;
+      if (origin !== worker.location.origin || !pathname.startsWith(`${basePath}/assets/`)) continue;
       if (await cache.match(pathname)) continue;
       const response = await fetch(pathname);
       if (response.ok) await cache.put(pathname, response);
@@ -155,29 +162,30 @@ worker.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== worker.location.origin) return;
+  if (url.origin !== worker.location.origin || !url.pathname.startsWith(`${basePath}/`)) return;
+  const appPath = url.pathname.slice(basePath.length);
 
   if (request.mode === "navigate") {
     // Match the Go frontend's SPA routes. Static files keep their own responses,
     // and hidden paths and server endpoints are handled by the server.
-    const path = decodePath(url.pathname);
+    const path = decodePath(appPath);
     if (path === undefined || isServerPath(path)) return;
     if (!path.includes("/.") && !path.split("/").pop()?.includes(".")) {
       event.respondWith(serveShell());
       return;
     }
   }
-  if (url.pathname.startsWith("/assets/")) {
+  if (appPath.startsWith("/assets/")) {
     event.respondWith(serveAsset(event, request, url.pathname));
     return;
   }
-  if (url.pathname.startsWith("/file/attachments/")) {
+  if (appPath.startsWith("/file/attachments/")) {
     // Seeking media and checking a drawing before replacing it both require the server.
     if (request.headers.has("range") || request.cache === "no-store" || request.headers.get("Cache-Control") === "no-store") return;
     event.respondWith(serveImage(event, request));
     return;
   }
-  if (!isServerPath(url.pathname)) {
+  if (!isServerPath(appPath)) {
     // The few files beside the app at the root: icons and the manifest. The page asks for
     // them with a version in the query, which is not part of what was stored.
     event.respondWith(caches.match(request, { cacheName: SHELL_CACHE, ignoreSearch: true }).then((cached) => cached ?? fetch(request)));

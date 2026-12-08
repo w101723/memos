@@ -1,4 +1,5 @@
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import { instanceKey } from "@/lib/base-path";
 import { getDevicePreferences } from "@/lib/device-preferences";
 import { withoutMemo } from "@/lib/memo-collection";
 import { memoNamePrefix } from "@/lib/resource-names";
@@ -20,7 +21,7 @@ export const READING_COPY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 /** The most views kept. Beyond it the ones refreshed longest ago are dropped. */
 const READING_COPY_MAX_VIEWS = 200;
 /** The cache of attachment images, filled by the service worker while it exists. */
-const IMAGE_CACHE = "memos-images";
+const IMAGE_CACHE = instanceKey("memos-images");
 /** Bumped when the shape of what is stored changes. */
 const SCHEMA = 1;
 const WRITE_DELAY_MS = 250;
@@ -96,7 +97,7 @@ export function noteClearingElsewhere() {
 // Set while a clearing has started and not yet finished in full. It outlives the page, so a
 // clearing cut short by leaving the page, or one whose deletion failed, is finished by the
 // next page before that page reads anything from the copy.
-const CLEARING_KEY = "memos-reading-copy-clearing";
+const CLEARING_KEY = instanceKey("memos-reading-copy-clearing");
 
 function markClearing(pending: boolean) {
   try {
@@ -137,7 +138,7 @@ async function copyIsUsable(): Promise<boolean> {
   return !isClearingUnfinished();
 }
 
-const CLEARING_CHANNEL = "memos-reading-copy";
+const CLEARING_CHANNEL = instanceKey("memos-reading-copy");
 let clearingChannel: BroadcastChannel | null | undefined;
 
 /** Tells the other tabs of a clearing, and hears of theirs. */

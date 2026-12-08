@@ -8,6 +8,7 @@ import RelativeTime from "@/components/RelativeTime";
 import { userServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useDialog } from "@/hooks/useDialog";
+import { appUrl } from "@/lib/base-path";
 import { WEB_CLIPPER_URL } from "@/lib/constants";
 import { handleError } from "@/lib/error";
 import { showErrorToast, toast } from "@/lib/toast";
@@ -20,7 +21,7 @@ const EXPIRING_SOON_MS = 30 * 24 * 60 * 60 * 1000;
 
 const ApiUsageExample = () => {
   const t = useTranslate();
-  const example = `curl ${window.location.origin}/api/memos \\\n  -H "Authorization: Bearer memos_pat_..."`;
+  const example = `curl ${appUrl("/api/memos")} \\\n  -H "Authorization: Bearer memos_pat_..."`;
 
   const handleCopy = () => {
     copy(example);

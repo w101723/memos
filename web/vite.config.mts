@@ -22,6 +22,13 @@ const answerBadGatewayWhenDown: ProxyOptions["configure"] = (proxy) => {
 
 // https://vite.dev/config/
 export default defineConfig({
+  experimental: {
+    // The server prefixes the entry document at runtime. Dependencies of built
+    // scripts and styles resolve from the URL of the file that imports them.
+    renderBuiltUrl(_filename, { hostType }) {
+      return { relative: hostType !== "html" };
+    },
+  },
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),

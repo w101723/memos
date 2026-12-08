@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
 import { useOverflowTitle } from "@/hooks";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { appUrl } from "@/lib/base-path";
 import { MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { isMemoBlurred } from "@/lib/tag";
 import { toast } from "@/lib/toast";
@@ -153,7 +154,7 @@ const MemoDetailSidebar = ({
   const showConnections = !forceReadonly && (!!parentMemo || !!parentStatus || referenced.length > 0);
 
   const handleCopyLink = () => {
-    const host = (profile.instanceUrl || window.location.origin).replace(/\/+$/, "");
+    const host = (profile.instanceUrl || appUrl("")).replace(/\/+$/, "");
     const path = forceReadonly ? `${location.pathname}${location.search}` : `/${memo.name}`;
     copy(`${host}${path.startsWith("/") ? path : `/${path}`}`);
     toast.add({ title: t("message.succeed-copy-link"), type: "success" });

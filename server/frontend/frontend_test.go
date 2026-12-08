@@ -88,6 +88,14 @@ func TestFrontendContentType(t *testing.T) {
 	require.Empty(t, frontendContentType("assets/site.webmanifest"))
 }
 
+func TestIndexWithBasePath(t *testing.T) {
+	entry := []byte(`<meta name="memos-base-path" content=""><script src="/assets/main.js"></script><link href="/site.webmanifest?v=1"><img src="//cdn.example/logo.svg">`)
+	require.Equal(t,
+		`<meta name="memos-base-path" content="/tools/n&amp;n"><script src="/tools/n&amp;n/assets/main.js"></script><link href="/tools/n&amp;n/site.webmanifest?v=1"><img src="//cdn.example/logo.svg">`,
+		string(indexWithBasePath(entry, "/tools/n&n")),
+	)
+}
+
 func TestFrontendService_StaticCacheHeaders(t *testing.T) {
 	ctx := context.Background()
 	testStore := teststore.NewTestingStore(ctx, t)

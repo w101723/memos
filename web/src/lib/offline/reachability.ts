@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { appPath } from "@/lib/base-path";
 
 /**
  * Whether the memos server is answering. It is judged by the server's own replies:
@@ -20,7 +21,7 @@ export class TransportError extends Error {
 
 // A gateway in front of memos answers with one of these when memos itself does not.
 const GATEWAY_STATUSES = new Set([502, 503, 504]);
-const PROBE_PATH = "/healthz";
+const PROBE_PATH = appPath("/healthz");
 const PROBE_TIMEOUT_MS = 5_000;
 const PROBE_MIN_DELAY_MS = 2_000;
 const PROBE_MAX_DELAY_MS = 60_000;

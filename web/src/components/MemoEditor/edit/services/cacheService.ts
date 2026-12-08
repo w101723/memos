@@ -1,5 +1,6 @@
 import { fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
 import type { EditorMode } from "@usememos/editor";
+import { instanceKey } from "@/lib/base-path";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 
@@ -116,7 +117,7 @@ function writeEntry(key: string, draft: EditorDraft): void {
 export const cacheService = {
   /** The storage key for a draft: the user, then the identity-derived suffix (see `draftKeyFor`). */
   key: (username: string, draftKey?: string): string => {
-    return `${username}-${draftKey || ""}`;
+    return instanceKey(`${username}-${draftKey || ""}`);
   },
 
   save: (key: string, draft: EditorDraft) => {

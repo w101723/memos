@@ -22,6 +22,7 @@ import { useOutboxItems } from "@/hooks/useOutbox";
 import { useUnreadInbox } from "@/hooks/useUnreadInbox";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
 import { locales } from "@/i18n";
+import { appPath, ownsInstanceStorageKey } from "@/lib/base-path";
 import { discardOutboxForUser, getOutboxItems, loadOutbox } from "@/lib/offline/outbox";
 import { cn } from "@/lib/utils";
 import { Routes } from "@/router";
@@ -191,13 +192,13 @@ const UserMenu = ({ onClose }: { onClose: () => void }) => {
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && !keysToPreserve.includes(key)) keysToRemove.push(key);
+        if (key && ownsInstanceStorageKey(key) && !keysToPreserve.includes(key)) keysToRemove.push(key);
       }
       keysToRemove.forEach((key) => localStorage.removeItem(key));
     } catch {
       // Ignore errors from localStorage operations.
     }
-    window.location.replace(buildAuthRoute({ autoSignIn: false }));
+    window.location.replace(appPath(buildAuthRoute({ autoSignIn: false })));
   };
 
   return (

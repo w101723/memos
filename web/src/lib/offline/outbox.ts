@@ -1,5 +1,6 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
+import { instanceKey } from "@/lib/base-path";
 import { memoNamePrefix } from "@/lib/resource-names";
 import { type UploadAttachmentSpec, UploadAttachmentSpecSchema } from "@/types/proto/api/attachment_service_pb";
 import { State } from "@/types/proto/api/common_pb";
@@ -93,7 +94,7 @@ export interface OutboxItem {
   memo: Memo;
 }
 
-const CHANNEL_NAME = "memos-outbox";
+const CHANNEL_NAME = instanceKey("memos-outbox");
 
 let records: OutboxRecord[] = [];
 let currentUser: string | undefined;

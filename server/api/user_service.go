@@ -116,7 +116,7 @@ func (s *APIService) ListUsers(ctx context.Context, request *apipb.ListUsersRequ
 		NextPageToken: nextPageToken,
 	}
 	for _, user := range users {
-		response.Users = append(response.Users, convertUserFromStore(user, currentUser))
+		response.Users = append(response.Users, s.convertUserFromStore(user, currentUser))
 	}
 	return response, nil
 }
@@ -182,7 +182,7 @@ func (s *APIService) BatchGetUsers(ctx context.Context, request *apipb.BatchGetU
 		Users: make([]*apipb.User, 0, len(users)),
 	}
 	for _, user := range users {
-		response.Users = append(response.Users, convertUserFromStore(user, currentUser))
+		response.Users = append(response.Users, s.convertUserFromStore(user, currentUser))
 	}
 	return response, nil
 }
@@ -196,7 +196,7 @@ func (s *APIService) GetUser(ctx context.Context, request *apipb.GetUserRequest)
 		return nil, status.Errorf(codes.NotFound, "user not found")
 	}
 	currentUser, _ := s.fetchCurrentUser(ctx)
-	return convertUserFromStore(user, currentUser), nil
+	return s.convertUserFromStore(user, currentUser), nil
 }
 
 func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRequest) (*apipb.User, error) {
@@ -250,7 +250,7 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
 					return nil, convertUserWriteError(err, "failed to create first user")
 				}
 				if created {
-					return convertUserFromStore(user, user), nil
+					return s.convertUserFromStore(user, user), nil
 				}
 				roleToAssign = store.RoleUser
 			}
@@ -333,7 +333,7 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
 		return nil, convertUserWriteError(err, "failed to create user")
 	}
 
-	return convertUserFromStore(user, user), nil
+	return s.convertUserFromStore(user, user), nil
 }
 
 func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRequest) (*apipb.User, error) {
@@ -479,7 +479,7 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 		}
 	}
 
-	return convertUserFromStore(updatedUser, currentUser), nil
+	return s.convertUserFromStore(updatedUser, currentUser), nil
 }
 
 func (s *APIService) DeleteUser(ctx context.Context, request *apipb.DeleteUserRequest) (*emptypb.Empty, error) {

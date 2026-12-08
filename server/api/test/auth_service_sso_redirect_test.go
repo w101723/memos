@@ -59,12 +59,14 @@ func TestSSOSignInExchangesWithInstanceCallback(t *testing.T) {
 	tests := []struct {
 		name        string
 		instanceURL string
+		basePath    string
 		redirectURI string
 	}{
 		{name: "exact", instanceURL: "http://localhost:8080", redirectURI: "http://localhost:8080/auth/callback"},
 		{name: "host case", instanceURL: "http://localhost:8080", redirectURI: "http://LOCALHOST:8080/auth/callback"},
 		{name: "default port", instanceURL: "https://memos.example", redirectURI: "https://memos.example:443/auth/callback"},
 		{name: "instance URL with a trailing slash", instanceURL: "http://localhost:8080/", redirectURI: "http://localhost:8080/auth/callback"},
+		{name: "mounted instance", instanceURL: "http://localhost:8080/tools/notes", basePath: "/tools/notes", redirectURI: "http://localhost:8080/tools/notes/auth/callback"},
 	}
 
 	for _, test := range tests {
@@ -72,6 +74,7 @@ func TestSSOSignInExchangesWithInstanceCallback(t *testing.T) {
 			ts := NewTestService(t)
 			defer ts.Cleanup()
 			ts.Profile.InstanceURL = test.instanceURL
+			ts.Profile.BasePath = test.basePath
 
 			ctx := context.Background()
 			mockIDP := newRecordingOAuthServer(t, "redirect-sub")
@@ -84,6 +87,23 @@ func TestSSOSignInExchangesWithInstanceCallback(t *testing.T) {
 			require.Equal(t, []string{test.redirectURI}, mockIDP.exchangedRedirectURIs())
 		})
 	}
+}
+
+func TestSSOSignInRejectsRootCallbackForMountedInstance(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ts.Profile.BasePath = "/tools/notes"
+	ts.Profile.InstanceURL = "http://localhost:8080/tools/notes"
+
+	ctx := context.Background()
+	mockIDP := newRecordingOAuthServer(t, "redirect-sub")
+	defer mockIDP.Close()
+	idpName := createTestingOAuthIdentityProvider(ctx, t, ts, mockIDP.URL, "redirect-mounted")
+
+	_, err := signInWithTestingSSORedirect(ctx, ts, idpName, "http://localhost:8080/auth/callback")
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	require.Contains(t, status.Convert(err).Message(), "http://localhost:8080/tools/notes/auth/callback")
+	require.Empty(t, mockIDP.exchangedRedirectURIs())
 }
 
 func TestSSOSignInPassesRedirectURIThroughWithoutInstanceURL(t *testing.T) {

@@ -421,5 +421,5 @@ func (s *APIService) getInstanceAdmin(ctx context.Context, viewer *store.User) (
 	if user == nil {
 		return nil, nil
 	}
-	return convertUserFromStore(user, viewer), nil
+	return s.convertUserFromStore(user, viewer), nil
 }

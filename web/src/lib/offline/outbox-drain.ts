@@ -2,6 +2,7 @@ import { create, equals, fromBinary } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { attachmentServiceClient, memoServiceClient } from "@/connect";
+import { instanceKey } from "@/lib/base-path";
 import { getErrorMessage, getRetryAfterSeconds, hasConnectCode } from "@/lib/error";
 import {
   type Attachment,
@@ -45,7 +46,7 @@ import { getReachability, isTransportFailure, onReachable } from "./reachability
 
 /** An unclear failure is retried this many times before the item is set aside. */
 export const MAX_UNCLEAR_ATTEMPTS = 5;
-const LOCK_NAME = "memos-outbox-drain";
+const LOCK_NAME = instanceKey("memos-outbox-drain");
 const RETRY_BASE_DELAY_MS = 2_000;
 const RETRY_MAX_DELAY_MS = 60_000;
 /** How soon to look again when another tab holds the drain. */
@@ -415,7 +416,7 @@ async function handleFailure(record: OutboxRecord, error: unknown): Promise<Step
 
 // The server limits the account. A fresh tab or another enqueue must honor the same deadline.
 const retryDeadlines = new Map<string, number>();
-const retryKey = (user: string) => `memos-outbox-retry-after:${user}`;
+const retryKey = (user: string) => instanceKey(`memos-outbox-retry-after:${user}`);
 
 function retryDeadline(user: string): number {
   const local = retryDeadlines.get(user) ?? 0;

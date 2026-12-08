@@ -6,6 +6,7 @@ import { attachmentKeys } from "@/hooks/useAttachmentQueries";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { spaceKeys } from "@/hooks/useSpaceQueries";
 import { userKeys } from "@/hooks/useUserQueries";
+import { appPath, instanceKey } from "@/lib/base-path";
 import { reachabilityFetch } from "@/lib/offline/reachability";
 
 /**
@@ -17,8 +18,8 @@ const RETRY_BACKOFF_MULTIPLIER = 2;
 const STABLE_CONNECTION_THRESHOLD_MS = 60_000;
 const HIDDEN_DISCONNECT_DELAY_MS = 30_000;
 
-const SSE_CONNECTION_LOCK_NAME = "memos-sse-connection";
-const SSE_SYNC_CHANNEL_NAME = "memos-sse-sync";
+const SSE_CONNECTION_LOCK_NAME = instanceKey("memos-sse-connection");
+const SSE_SYNC_CHANNEL_NAME = instanceKey("memos-sse-sync");
 
 const MEMO_CHANGED_SSE_EVENT_TYPE = "memo.changed" as const;
 const SPACE_CHANGED_SSE_EVENT_TYPE = "space.changed" as const;
@@ -401,7 +402,7 @@ async function cancelResponseBody(response: Response): Promise<void> {
 
 // The stream reports its outcome like every API call: reconnecting is a sign the server is back.
 function fetchSSEStream(token: string, signal: AbortSignal): Promise<Response> {
-  return reachabilityFetch("/api/sse", {
+  return reachabilityFetch(appPath("/api/sse"), {
     headers: {
       Accept: "text/event-stream",
       Authorization: `Bearer ${token}`,

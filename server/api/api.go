@@ -102,15 +102,18 @@ type APIService struct {
 
 // NewAPIService creates an API v1 service with its shared dependencies.
 func NewAPIService(secret string, profile *profile.Profile, store *store.Store) *APIService {
-	markdownService := markdown.NewService(
+	markdownOptions := []markdown.Option{
 		markdown.WithTagExtension(),
 		markdown.WithMentionExtension(),
-	)
+	}
+	if profile != nil && profile.BasePath != "" {
+		markdownOptions = append(markdownOptions, markdown.WithAttachmentBasePath(profile.BasePath))
+	}
 	service := &APIService{
 		Secret:                   secret,
 		Profile:                  profile,
 		Store:                    store,
-		MarkdownService:          markdownService,
+		MarkdownService:          markdown.NewService(markdownOptions...),
 		SSEHub:                   NewSSEHub(),
 		NotificationEmailSender:  nil,
 		MemoEmbedding:            memoembedding.NewRunner(store),

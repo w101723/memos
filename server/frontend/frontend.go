@@ -1,14 +1,17 @@
 package frontend
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/xml"
+	"html"
 	"io"
 	"io/fs"
 	"net/http"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/pkg/errors"
 
@@ -56,8 +59,20 @@ func (s *FrontendService) Serve(_ context.Context, mux *http.ServeMux, fallback 
 }
 
 // Handler serves static files and SPA routes, passing API namespaces to fallback.
-func (*FrontendService) Handler(fallback http.Handler) http.Handler {
+func (s *FrontendService) Handler(fallback http.Handler) http.Handler {
 	frontendFS := getFileSystem("dist")
+	mountedFiles := make(map[string][]byte)
+	if s.Profile != nil && s.Profile.BasePath != "" {
+		if index, err := fs.ReadFile(frontendFS, "index.html"); err == nil {
+			mountedFiles["index.html"] = indexWithBasePath(index, s.Profile.BasePath)
+		}
+		if manifest, err := fs.ReadFile(frontendFS, "site.webmanifest"); err == nil {
+			// The manifest ID is resolved against the origin, even when the manifest
+			// itself lives below the root. Give each mounted app its own identity.
+			replacer := strings.NewReplacer(`"//`, `"//`, `"/`, `"`+s.Profile.BasePath+`/`)
+			mountedFiles["site.webmanifest"] = []byte(replacer.Replace(string(manifest)))
+		}
+	}
 	return httphandler.Func(func(w http.ResponseWriter, r *http.Request) error {
 		requestPath := r.URL.Path
 		if shouldSkipFrontendStatic(requestPath) {
@@ -81,6 +96,13 @@ func (*FrontendService) Handler(fallback http.Handler) http.Handler {
 			}
 			filename = "index.html"
 		}
+		if contentType := frontendContentType(filename); contentType != "" {
+			w.Header().Set("Content-Type", contentType)
+		}
+		if mounted, ok := mountedFiles[filename]; ok {
+			http.ServeContent(w, r, filename, time.Time{}, bytes.NewReader(mounted))
+			return nil
+		}
 		// ServeContent avoids FileServer's /index.html and directory redirects.
 		file, err := frontendFS.Open(filename)
 		if err != nil {
@@ -95,12 +117,23 @@ func (*FrontendService) Handler(fallback http.Handler) http.Handler {
 		if !ok {
 			return errors.New("frontend file does not support seeking")
 		}
-		if contentType := frontendContentType(filename); contentType != "" {
-			w.Header().Set("Content-Type", contentType)
-		}
 		http.ServeContent(w, r, info.Name(), info.ModTime(), content)
 		return nil
 	})
+}
+
+// Rewrite only the entry document. Built modules and styles resolve their dependencies
+// relative to their own URLs, so their hashed bytes are independent of the mount path.
+func indexWithBasePath(index []byte, basePath string) []byte {
+	prefix := html.EscapeString(basePath)
+	replacer := strings.NewReplacer(
+		`href="//`, `href="//`,
+		`src="//`, `src="//`,
+		`href="/`, `href="`+prefix+`/`,
+		`src="/`, `src="`+prefix+`/`,
+		`name="memos-base-path" content=""`, `name="memos-base-path" content="`+prefix+`"`,
+	)
+	return []byte(replacer.Replace(string(index)))
 }
 
 func shouldSkipFrontendStatic(requestPath string) bool {

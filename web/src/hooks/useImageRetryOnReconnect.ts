@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { appPath } from "@/lib/base-path";
 import { onReachable } from "@/lib/offline/reachability";
 
 /**
@@ -18,7 +19,7 @@ export function retryFailedImages(root: ParentNode = document): number {
     } catch {
       continue;
     }
-    if (url.origin !== window.location.origin || !url.pathname.startsWith("/file/")) continue;
+    if (url.origin !== window.location.origin || !url.pathname.startsWith(appPath("/file/"))) continue;
     // Assigning the same address starts the request again.
     image.src = source;
     retried++;

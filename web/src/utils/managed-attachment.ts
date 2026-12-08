@@ -1,4 +1,5 @@
 import { lineTable, sourceRange } from "@usememos/editor";
+import { appPathname } from "@/lib/base-path";
 import { parseMemoAst, visitWithSource } from "@/lib/memo-ast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { getAttachmentMotionGroupId, getAttachmentUrl, isImage } from "@/utils/attachment";
@@ -81,7 +82,9 @@ export const classifyManagedAttachmentImageURL = (raw: string): ManagedImageURL 
   } catch {
     return UNMANAGED;
   }
-  if (!parsed.pathname.startsWith(MANAGED_ATTACHMENT_PATH_PREFIX)) return UNMANAGED;
+  const mountedPath = appPathname(parsed.pathname);
+  const path = mountedPath?.startsWith(MANAGED_ATTACHMENT_PATH_PREFIX) ? mountedPath : parsed.pathname;
+  if (!path.startsWith(MANAGED_ATTACHMENT_PATH_PREFIX)) return UNMANAGED;
 
   const isProtocolRelative = raw.startsWith("//");
   if (isProtocolRelative) {
@@ -93,9 +96,9 @@ export const classifyManagedAttachmentImageURL = (raw: string): ManagedImageURL 
     if (parsed.origin !== instanceOrigin) return UNMANAGED;
   }
 
-  if (parsed.search || parsed.hash || parsed.pathname.includes("%")) return INVALID;
+  if (parsed.search || parsed.hash || path.includes("%")) return INVALID;
 
-  const parts = parsed.pathname.slice(MANAGED_ATTACHMENT_PATH_PREFIX.length).split("/");
+  const parts = path.slice(MANAGED_ATTACHMENT_PATH_PREFIX.length).split("/");
   if ((parts.length !== 1 && parts.length !== 2) || !UID_PATTERN.test(parts[0] ?? "") || (parts.length === 2 && !parts[1])) {
     return INVALID;
   }

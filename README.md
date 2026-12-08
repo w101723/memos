@@ -47,6 +47,54 @@ Open http://localhost:5230 and create the first account. Everything Memos keeps 
 
 Other ways to run Memos, including Docker Compose, Kubernetes, and a plain binary, are in the [deployment guide](https://usememos.com/docs/deploy).
 
+### Deploy under a subpath
+
+Build from this checkout to use a path such as `https://example.com/tools/notes/`. The base path is set when Memos starts, so
+the same build works at any prefix. An empty value or `/` serves Memos at the domain root.
+
+Build a local Docker image from the repository root.
+
+```bash
+(cd web && pnpm install --frozen-lockfile && pnpm release)
+docker build -f scripts/Dockerfile \
+  --build-arg VERSION="$(bash scripts/release_version.sh development-version)" \
+  --build-arg COMMIT="$(git rev-parse HEAD)" \
+  -t memos:subpath .
+```
+
+Set the options on the container running that image.
+
+```yaml
+environment:
+  MEMOS_BASE_PATH: /tools/notes
+  MEMOS_INSTANCE_URL: https://example.com/tools/notes
+```
+
+For a binary deployment, use `--base-path /tools/notes --instance-url https://example.com/tools/notes`. The instance URL is
+optional. If configured with just the origin, Memos adds the base path to it. An explicit URL path must match the base path.
+For SSO, register `https://example.com/tools/notes/auth/callback` with the identity provider.
+
+This Nginx configuration preserves the prefix by leaving `proxy_pass` without a URI.
+
+```nginx
+location = /tools/notes {
+    return 308 /tools/notes/$is_args$args;
+}
+
+location /tools/notes/ {
+    proxy_pass http://127.0.0.1:5230;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_buffering off;
+}
+```
+
+The health endpoint is `/tools/notes/healthz` and the REST API starts at `/tools/notes/api/`. Before changing the base path
+of an existing instance, sync any unsent memos. Browser sessions and offline storage are scoped to the deployment path.
+
 ## Upgrading
 
 Releases are tagged `YY.MM.N`, with release candidates as `YY.MM.N-rc.K` and no `v` prefix. The Docker tag `stable` follows stable releases, a month tag such as `26.10` follows the newest stable release of that month, and `canary` follows development builds. Coming from a release before v0.31.0, run [v0.31.0](https://github.com/usememos/memos/releases/tag/v0.31.0) once first; see the [upgrade requirements](store/migration/README.md).

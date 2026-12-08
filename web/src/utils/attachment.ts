@@ -1,3 +1,4 @@
+import { appUrl } from "@/lib/base-path";
 import { getPendingFileUrl } from "@/lib/offline/pending-files";
 import { Attachment, MotionMediaFamily, MotionMediaRole } from "@/types/proto/api/attachment_service_pb";
 
@@ -11,7 +12,7 @@ export const getAttachmentUrl = (attachment: Attachment) => {
     return pending;
   }
 
-  return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}`;
+  return appUrl(`/file/${attachment.name}/${encodeURIComponent(attachment.filename)}`);
 };
 
 /**
@@ -50,7 +51,7 @@ export const getAttachmentThumbnailUrl = (attachment: Attachment) => {
     return pending;
   }
 
-  return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}?thumbnail=true`;
+  return appUrl(`/file/${attachment.name}/${encodeURIComponent(attachment.filename)}?thumbnail=true`);
 };
 
 export const getAttachmentMotionClipUrl = (attachment: Attachment) => {
@@ -63,7 +64,7 @@ export const getAttachmentMotionClipUrl = (attachment: Attachment) => {
     return pending;
   }
 
-  return `${window.location.origin}/file/${attachment.name}/${encodeURIComponent(attachment.filename)}?motion=true`;
+  return appUrl(`/file/${attachment.name}/${encodeURIComponent(attachment.filename)}?motion=true`);
 };
 
 export const getAttachmentType = (attachment: Attachment) => {

@@ -16,6 +16,7 @@ import useMemoDetailError from "@/hooks/useMemoDetailError";
 import { useInfiniteMemoComments, useMemo, useMemoRecord } from "@/hooks/useMemoQueries";
 import { useSharedMemo, withShareAttachmentLinks } from "@/hooks/useMemoShareQueries";
 import { usePendingComments } from "@/hooks/useOutbox";
+import { appPath } from "@/lib/base-path";
 import { LEGACY_MEMO_COMMENTS_ANCHOR_ID, MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { memoNamePrefix } from "@/lib/resource-names";
 import { isMemoBlurred } from "@/lib/tag";
@@ -197,7 +198,7 @@ const MemoDetail = () => {
 
   const handleCommentsOpen = useCallback(() => {
     commentSectionRef.current?.scrollIntoView();
-    window.history.replaceState(window.history.state, "", `${location.pathname}${location.search}#${MEMO_COMMENTS_ANCHOR_ID}`);
+    window.history.replaceState(window.history.state, "", appPath(`${location.pathname}${location.search}#${MEMO_COMMENTS_ANCHOR_ID}`));
   }, [location.pathname, location.search]);
 
   const handleCommentCreate = useCallback(() => {

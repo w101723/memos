@@ -1,3 +1,5 @@
+import { appPath } from "@/lib/base-path";
+
 // Set once the user accepts an update, so the page reloads when the new worker takes over
 // and at no other time. A first install also changes the controller, and must not reload.
 let applying = false;
@@ -44,7 +46,7 @@ export function applyUpdate() {
 async function register() {
   try {
     // The worker script is always fetched from the server, never from the HTTP cache.
-    const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+    const registration = await navigator.serviceWorker.register(appPath("/sw.js"), { scope: appPath("/"), updateViaCache: "none" });
 
     // A page that is already controlled and finds a second worker installed is looking at an update.
     if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
