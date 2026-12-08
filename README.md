@@ -94,7 +94,9 @@ location /tools/notes/ {
 ```
 
 The health endpoint is `/tools/notes/healthz` and the REST API starts at `/tools/notes/api/`. Before changing the base path
-of an existing instance, sync any unsent memos. Browser sessions and offline storage are scoped to the deployment path.
+of an existing instance, sync any unsent memos. Browser sessions and offline storage are scoped to the deployment path. An
+instance that ran at the root keeps its old service worker until the new one takes over: reload once after the move, and
+clear the site's data if the first load still shows the old app.
 
 ## Upgrading
 

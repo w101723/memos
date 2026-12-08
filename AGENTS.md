@@ -38,6 +38,7 @@ Run from the repository root unless a command starts with `cd`.
 ```bash
 # Backend
 go run -buildvcs=true ./cmd/memos --port 8081 # Start backend with commit-derived CalVer
+go run -buildvcs=true ./cmd/memos --port 8081 --base-path /notes --instance-url https://example.com/notes # Mount under a URL path (see README)
 go run -buildvcs=true ./cmd/memos config plan --data DIR --config-dir DIR # Declarative configuration: also validate, apply, state
 go test ./...                      # Run all Go tests
 go test -v ./store/...             # Store tests, including DB drivers via TestContainers
