@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/usememos/memos/internal/profile"
+	"github.com/usememos/memos/proto/gen/api/apiconnect"
 	teststore "github.com/usememos/memos/store/test"
 )
 
@@ -59,7 +60,7 @@ func TestServerRoutesUnderBasePath(t *testing.T) {
 		{http.MethodGet, "/tools/notes/memos/a-memo", "", 200, "<title>Memos</title>"},
 		{http.MethodGet, "/tools/notes/healthz", "", 200, "Service ready."},
 		{http.MethodGet, "/tools/notes/api/instance/profile", "", 200, "https://example.com/tools/notes"},
-		{http.MethodPost, "/tools/notes/memos.api.v1.InstanceService/GetInstanceProfile", "{}", 200, "https://example.com/tools/notes"},
+		{http.MethodPost, "/tools/notes" + apiconnect.InstanceServiceGetInstanceProfileProcedure, "{}", 200, "https://example.com/tools/notes"},
 		{http.MethodGet, "/tools/notes/file/attachments/missing", "", 404, ""},
 		{http.MethodGet, "/api/instance/profile", "", 404, ""},
 	}
