@@ -176,18 +176,18 @@ Black-box service tests live in `server/api/test/`, unit tests next to the code.
 
 ## CI Reference
 
-- Releases are cut by pushing a `YY.MM.N[-rc.K]` tag. To cut, promote, or check a release, follow
-  `.agents/skills/release/SKILL.md`.
-- Development builds use the HEAD committer date in UTC as `YY.MM.D-dev.<sha7>`; release builds inject the CalVer tag.
+- This fork runs one workflow, `.github/workflows/docker-image.yml`, on every push to `main` and on manual dispatch. It
+  builds the frontend, then builds and pushes a multi-arch image (`linux/amd64`, `linux/arm64`) from `scripts/Dockerfile`
+  to `ghcr.io/<owner>/<repo>` with the `latest` and `sha-<short>` tags, using `GITHUB_TOKEN`. No test, proto, release,
+  upgrade-smoke, demo, or stale workflows run in CI; run the checks in "Verification Policy" locally.
+- The workflow installs Node 24 and pnpm through `.github/actions/setup-web`; change versions there, not in the workflow.
+  `.github/actions/setup-go` is kept for manual builds but is no longer used by CI.
+- Development builds use the HEAD committer date in UTC as `YY.MM.D-dev.<sha7>`; the image workflow injects it through
+  `scripts/release_version.sh development-version`.
 - `go build` embeds Git metadata automatically; `go run` needs `-buildvcs=true`. Builds without Git metadata must inject
   `github.com/usememos/memos/internal/version.Version` through `-ldflags`.
-- Docker excludes `.git`; pass `--build-arg VERSION="$(bash scripts/release_version.sh development-version)"` and
-  `--build-arg COMMIT="$(git rev-parse HEAD)"` when building locally (build frontend assets first).
-
-- Workflows install toolchains through `.github/actions/setup-go` (Go version from `go.mod`) and `.github/actions/setup-web`
-  (pnpm from `web/package.json`, Node 24, `pnpm install`); change versions there, not per workflow.
-- Backend CI: Go 1.27.4, `go mod tidy`, `go fix -diff ./...`, golangci-lint v2.14.0 (including goimports), test groups
-  `store`, `server`, `internal`, `other` (`cmd`, `core`, `markdown`, `filter`, `provider`, `proto`).
-- Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint`, `pnpm test`, `pnpm build`, and `pnpm test:offline` on Playwright Chromium.
-- Proto CI: `buf lint` and `buf format` check.
-- Docker: `scripts/Dockerfile`, Alpine 3.21 runtime, non-root user, port 5230, multi-arch amd64/arm64/arm/v7.
+- Docker excludes `.git`; for a local image, run `(cd web && pnpm release)` first and pass
+  `--build-arg VERSION="$(bash scripts/release_version.sh development-version)"` and
+  `--build-arg COMMIT="$(git rev-parse HEAD)"`.
+- Releases are no longer cut by a tag workflow. The CalVer scripts and `.agents/skills/release` describe the upstream
+  process; run a release manually or restore its workflow from git history when needed.
