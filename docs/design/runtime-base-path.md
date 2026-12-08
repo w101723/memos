@@ -50,9 +50,10 @@ The prefix is part of the public URL, not of the route table:
 
 ## Proxy requirement
 
-The reverse proxy must preserve the prefix: `proxy_pass` without a URI, as in the README example. Memos does not read
-`X-Forwarded-Prefix`; a proxy that strips the prefix would need a rewrite, and then the public URL and the internal one
-disagree.
+The reverse proxy must preserve the prefix. Nginx keeps it when `proxy_pass` has no URI; Caddy keeps it with `handle`. A
+path-stripping directive (`proxy_pass .../;` or `handle_path`) would mount the app at the origin root and break generated
+links. Memos does not read `X-Forwarded-Prefix`; a proxy that strips the prefix would need a rewrite, and then the public
+URL and the internal one disagree. The README has both configurations.
 
 ## Migration
 

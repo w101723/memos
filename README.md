@@ -74,7 +74,12 @@ For a binary deployment, use `--base-path /tools/notes --instance-url https://ex
 optional. If configured with just the origin, Memos adds the base path to it. An explicit URL path must match the base path.
 For SSO, register `https://example.com/tools/notes/auth/callback` with the identity provider.
 
-This Nginx configuration preserves the prefix by leaving `proxy_pass` without a URI.
+The proxy must **preserve** the prefix. Nginx keeps it when `proxy_pass` has no URI; Caddy keeps it with `handle`. A
+path-stripping directive (`proxy_pass .../;` or `handle_path`) mounts the app at the origin root instead and breaks every
+link Memos generates. The value of `MEMOS_BASE_PATH` must equal the location path without its trailing slash
+(`/tools/notes` for `location /tools/notes/`).
+
+Nginx:
 
 ```nginx
 location = /tools/notes {
@@ -93,10 +98,25 @@ location /tools/notes/ {
 }
 ```
 
-The health endpoint is `/tools/notes/healthz` and the REST API starts at `/tools/notes/api/`. Before changing the base path
-of an existing instance, sync any unsent memos. Browser sessions and offline storage are scoped to the deployment path. An
-instance that ran at the root keeps its old service worker until the new one takes over: reload once after the move, and
-clear the site's data if the first load still shows the old app.
+Caddy:
+
+```caddy
+example.com {
+    redir /tools/notes /tools/notes/ 308
+
+    handle /tools/notes/* {
+        reverse_proxy 127.0.0.1:5230
+    }
+}
+```
+
+`handle_path /tools/notes/*` would strip the prefix; use `handle`. If the proxy cannot preserve the prefix, serve Memos
+from its own host instead; a stripped path is not supported by this build.
+
+The health endpoint is `/tools/notes/healthz`, the REST API starts at `/tools/notes/api/`, and the MCP endpoint is
+`/tools/notes/mcp`. Before changing the base path of an existing instance, sync any unsent memos. Browser sessions and
+offline storage are scoped to the deployment path. An instance that ran at the root keeps its old service worker until the
+new one takes over: reload once after the move, and clear the site's data if the first load still shows the old app.
 
 ## Upgrading
 
