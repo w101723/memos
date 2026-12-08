@@ -124,7 +124,10 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 		return nil, errors.Wrap(err, "failed to create MCP service")
 	}
 	mcpService.RegisterRoutes(mux)
-	s.handler = mountAtBasePath(profile.BasePath, internalHandler)
+	s.handler, err = mountAtBasePath(profile.BasePath, internalHandler)
+	if err != nil {
+		return nil, err
+	}
 
 	return s, nil
 }

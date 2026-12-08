@@ -4,15 +4,20 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/pkg/errors"
 )
 
-func mountAtBasePath(basePath string, next http.Handler) http.Handler {
+// mountAtBasePath serves next below basePath, the escaped path Profile.Validate produced.
+// A request outside the mount is not this instance's, and a request that spells the mount
+// differently is redirected to its canonical URL so every relative link resolves once.
+func mountAtBasePath(basePath string, next http.Handler) (http.Handler, error) {
 	if basePath == "" {
-		return next
+		return next, nil
 	}
 	decodedPath, err := url.PathUnescape(basePath)
 	if err != nil {
-		panic(err) // Profile.Validate normalizes the configured path before startup.
+		return nil, errors.Wrap(err, "invalid base path")
 	}
 	numSegments := strings.Count(basePath, "/")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -49,7 +54,7 @@ func mountAtBasePath(basePath string, next http.Handler) http.Handler {
 		request := r.WithContext(r.Context())
 		request.URL = &requestURL
 		next.ServeHTTP(w, request)
-	})
+	}), nil
 }
 
 func splitMountPath(escapedPath string, numSegments int) (prefix, tail string) {

@@ -15,10 +15,11 @@ import (
 )
 
 func TestMountAtBasePath(t *testing.T) {
-	handler := mountAtBasePath("/team/%E7%AC%94%E8%AE%B0", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler, err := mountAtBasePath("/team/%E7%AC%94%E8%AE%B0", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Test-Path", r.URL.RequestURI())
 		w.WriteHeader(http.StatusNoContent)
 	}))
+	require.NoError(t, err)
 	tests := []struct {
 		request     string
 		status      int
@@ -42,6 +43,11 @@ func TestMountAtBasePath(t *testing.T) {
 			require.Equal(t, tt.mountedPath, rec.Header().Get("X-Test-Path"))
 		})
 	}
+}
+
+func TestMountAtBasePathRejectsInvalidEscape(t *testing.T) {
+	_, err := mountAtBasePath("/team/%zz", http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	require.ErrorContains(t, err, "invalid base path")
 }
 
 func TestServerRoutesUnderBasePath(t *testing.T) {
