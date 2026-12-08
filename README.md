@@ -83,6 +83,7 @@ location = /tools/notes {
 
 location /tools/notes/ {
     proxy_pass http://127.0.0.1:5230;
+    client_max_body_size 256m;
     proxy_http_version 1.1;
     proxy_set_header Connection "";
     proxy_set_header Host $http_host;
